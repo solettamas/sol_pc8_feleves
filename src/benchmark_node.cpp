@@ -14,6 +14,7 @@ struct Point
 
 #include "rrt_planner.cpp"
 #include "astar_planner.cpp"
+#include "dijkstra_planner.cpp"
 
 class BenchmarkNode : public rclcpp::Node
 {
@@ -21,7 +22,8 @@ public:
   BenchmarkNode()
   : Node("benchmark_node"),
     rrt_(this->get_clock()),
-    astar_(this->get_clock())
+    astar_(this->get_clock()),
+    dijkstra_(this->get_clock())
   {
     this->declare_parameter<double>("start_x_", 1.0);
     this->declare_parameter<double>("start_y_", 1.0);
@@ -56,6 +58,8 @@ private:
     rrt_finished_ = false;
     astar_initialized_ = false;
     astar_finished_ = false;
+    dijkstra_initialized_ = false;
+    dijkstra_finished_ = false;
     current_phase_ = PlannerPhase::RRT;
     RCLCPP_INFO(this->get_logger(), "Map received!");
   }
@@ -69,6 +73,8 @@ private:
     planner_initialized_ = false;
     astar_initialized_ = false;
     astar_finished_ = false;
+    dijkstra_initialized_ = false;
+    dijkstra_finished_ = false;
     current_phase_ = PlannerPhase::RRT;
 
     RCLCPP_INFO(this->get_logger(), "Goal set to (%.2f, %.2f).", goal_x_, goal_y_);
@@ -89,16 +95,18 @@ private:
       if (!planner_initialized_)
       {
         rrt_.setMap(map_);
-        rrt_.Initialize({start_x_, start_y_}, {goal_x_, goal_y_});
+        rrt_.initialize({start_x_, start_y_}, {goal_x_, goal_y_});
         planner_initialized_ = true;
       }
 
-      rrt_finished_ = rrt_.planstep();
+      rrt_finished_ = !rrt_.planStep();
       marker_pub_->publish(rrt_.getVisualizationMarkers());
 
       if (rrt_finished_)
       {
-        RCLCPP_INFO(this->get_logger(), "RRT finished. Starting A*.");
+        RCLCPP_INFO(
+            this->get_logger(), "RRT finished (%s). Starting A*.",
+            rrt_.isPathFound() ? "path found" : "no path found");
         current_phase_ = PlannerPhase::ASTAR;
         astar_initialized_ = false;
         astar_finished_ = false;
@@ -106,23 +114,62 @@ private:
       return;
     }
 
-    if (!astar_initialized_)
+    if (current_phase_ == PlannerPhase::ASTAR)
     {
-      astar_.setMap(map_);
-      astar_.initialize({start_x_, start_y_}, {goal_x_, goal_y_});
-      astar_initialized_ = true;
+      if (!astar_initialized_)
+      {
+        astar_.setMap(map_);
+        astar_.initialize({start_x_, start_y_}, {goal_x_, goal_y_});
+        astar_initialized_ = true;
+      }
+
+      if (!astar_finished_)
+      {
+        bool still_searching = astar_.planStep();
+        marker_pub_->publish(astar_.getVisualizationMarkers());
+
+        if (!still_searching)
+        {
+          astar_finished_ = true;
+          dijkstra_initialized_ = false;
+          dijkstra_finished_ = false;
+          current_phase_ = PlannerPhase::DIJKSTRA;
+          RCLCPP_INFO(
+              this->get_logger(), "A* finished (%s). Starting Dijkstra.",
+              astar_.isPathFound() ? "path found" : "no path found");
+        }
+      }
+      return;
     }
 
-    if (!astar_finished_)
+    if (current_phase_ == PlannerPhase::DIJKSTRA)
     {
-      bool still_searching = astar_.planStep();
-      marker_pub_->publish(astar_.getVisualizationMarkers());
-
-      if (!still_searching)
+      if (!dijkstra_initialized_)
       {
-        astar_finished_ = true;
-        current_phase_ = PlannerPhase::COMPLETE;
-        RCLCPP_INFO(this->get_logger(), "A* finished.");
+        dijkstra_.setMap(map_);
+        dijkstra_.initialize({start_x_, start_y_}, {goal_x_, goal_y_});
+        dijkstra_initialized_ = true;
+      }
+
+      if (!dijkstra_finished_)
+      {
+        constexpr int steps_per_tick = 30;
+        bool still_searching = true;
+        for (int step = 0; step < steps_per_tick && still_searching; ++step)
+        {
+          still_searching = dijkstra_.planStep();
+        }
+
+        marker_pub_->publish(dijkstra_.getVisualizationMarkers());
+
+        if (!still_searching)
+        {
+          dijkstra_finished_ = true;
+          current_phase_ = PlannerPhase::COMPLETE;
+          RCLCPP_INFO(
+              this->get_logger(), "Dijkstra finished (%s).",
+              dijkstra_.isPathFound() ? "path found" : "no path found");
+        }
       }
     }
   }
@@ -136,11 +183,14 @@ private:
   bool planner_initialized_ = false;
   bool astar_initialized_ = false;
   bool astar_finished_ = false;
+  bool dijkstra_initialized_ = false;
+  bool dijkstra_finished_ = false;
 
   enum class PlannerPhase
   {
     RRT,
     ASTAR,
+    DIJKSTRA,
     COMPLETE
   };
   PlannerPhase current_phase_ = PlannerPhase::RRT;
@@ -148,6 +198,7 @@ private:
   nav_msgs::msg::OccupancyGrid::SharedPtr map_;
   RRTPlanner rrt_;
   AStarPlanner astar_;
+  DijkstraPlanner dijkstra_;
 
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr map_sub_;
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr goal_sub_;

@@ -1,3 +1,5 @@
+#include <cmath>
+#include <limits>
 #include <vector>
 #include <random>
 #include <algorithm>
@@ -6,7 +8,6 @@
 #include "visualization_msgs/msg/marker_array.hpp"
 
 using namespace std;
-
 
 struct Node
 {
@@ -19,11 +20,11 @@ class RRTPlanner
 public:
     RRTPlanner(rclcpp::Clock::SharedPtr clock) : rng_(random_device{}()), clock_(clock) {}
 
-    bool planstep()
+    bool planStep()
     {
         if (finished_)
         {
-            return true;
+            return false;
         }
 
         // 1. Random pont generálás
@@ -65,7 +66,7 @@ public:
         // 4. Ütközés ellenőrzés
         if (!isCollisionFree(nearest_point, new_point))
         {
-            return false;
+            return true;
         }
 
         // 5. Új node hozzáadása
@@ -82,12 +83,18 @@ public:
                 int goal_idx = nodes_.size();
                 nodes_.push_back({goal_, new_idx});
                 finished_ = true;
+                path_found_ = true;
                 constructPath(goal_idx);
-                return true;
+                return false;
             }
         }
 
-        return false;
+        return true;
+    }
+
+    bool isPathFound() const
+    {
+        return path_found_;
     }
 
     visualization_msgs::msg::MarkerArray getVisualizationMarkers() const
@@ -96,67 +103,67 @@ public:
 
         // Keresési fa
         {
-            visualization_msgs::msg::Marker m;
-            m.header.frame_id = "map";
-            m.header.stamp = clock_->now();
-            m.ns = "rrt_search";
-            m.id = 0;
-            m.type = visualization_msgs::msg::Marker::LINE_LIST;
-            m.action = visualization_msgs::msg::Marker::ADD;
-            m.scale.x = 0.02; // Vonal szélessége
-            m.color.r = 1.0f;
-            m.color.g = 0.2f;
-            m.color.b = 0.2f;
-            m.color.a = 0.8f;
-            m.pose.orientation.w = 1.0;
+            visualization_msgs::msg::Marker marker;
+            marker.header.frame_id = "map";
+            marker.header.stamp = clock_->now();
+            marker.ns = "rrt_search";
+            marker.id = 0;
+            marker.type = visualization_msgs::msg::Marker::LINE_LIST;
+            marker.action = visualization_msgs::msg::Marker::ADD;
+            marker.scale.x = 0.02; // Vonal szélessége
+            marker.color.r = 1.0f;
+            marker.color.g = 0.2f;
+            marker.color.b = 0.2f;
+            marker.color.a = 0.8f;
+            marker.pose.orientation.w = 1.0;
 
             for (size_t i = 1; i < nodes_.size(); ++i)
             {
                 const Node child = nodes_[i];
                 const Node parent = nodes_[static_cast<size_t>(child.parent)];
 
-                geometry_msgs::msg::Point p1;
-                p1.x = parent.position.x;
-                p1.y = parent.position.y;
-                p1.z = 0.01;
+                geometry_msgs::msg::Point parent_point;
+                parent_point.x = parent.position.x;
+                parent_point.y = parent.position.y;
+                parent_point.z = 0.01;
 
-                geometry_msgs::msg::Point p2;
-                p2.x = child.position.x;
-                p2.y = child.position.y;
-                p2.z = 0.01;
+                geometry_msgs::msg::Point child_point;
+                child_point.x = child.position.x;
+                child_point.y = child.position.y;
+                child_point.z = 0.01;
 
-                m.points.push_back(p1);
-                m.points.push_back(p2);
+                marker.points.push_back(parent_point);
+                marker.points.push_back(child_point);
             }
-            markers.markers.push_back(m);
+            markers.markers.push_back(marker);
         }
 
         // Végső útvonal
         if (!final_path_.empty())
         {
-            visualization_msgs::msg::Marker m;
-            m.header.frame_id = "map";
-            m.header.stamp = clock_->now();
-            m.ns = "rrt_path";
-            m.id = 0;
-            m.type = visualization_msgs::msg::Marker::LINE_STRIP;
-            m.action = visualization_msgs::msg::Marker::ADD;
-            m.scale.x = 0.08;
-            m.color.r = 1.0f;
-            m.color.g = 0.2f;
-            m.color.b = 0.8f;
-            m.color.a = 1.0f;
-            m.pose.orientation.w = 1.0;
+            visualization_msgs::msg::Marker marker;
+            marker.header.frame_id = "map";
+            marker.header.stamp = clock_->now();
+            marker.ns = "rrt_path";
+            marker.id = 0;
+            marker.type = visualization_msgs::msg::Marker::LINE_STRIP;
+            marker.action = visualization_msgs::msg::Marker::ADD;
+            marker.scale.x = 0.08;
+            marker.color.r = 1.0f;
+            marker.color.g = 0.2f;
+            marker.color.b = 0.8f;
+            marker.color.a = 1.0f;
+            marker.pose.orientation.w = 1.0;
 
-            for (const auto &wp : final_path_)
+            for (const auto &waypoint : final_path_)
             {
-                geometry_msgs::msg::Point pt;
-                pt.x = wp.x;
-                pt.y = wp.y;
-                pt.z = 0.05;
-                m.points.push_back(pt);
+                geometry_msgs::msg::Point point;
+                point.x = waypoint.x;
+                point.y = waypoint.y;
+                point.z = 0.05;
+                marker.points.push_back(point);
             }
-            markers.markers.push_back(m);
+            markers.markers.push_back(marker);
         }
 
         return markers;
@@ -174,13 +181,14 @@ public:
         height_ = map_->info.height;
     }
 
-    void Initialize(Point start, Point goal)
+    void initialize(Point start, Point goal)
     {
         start_ = start;
         goal_ = goal;
         nodes_.clear();
         nodes_.push_back({start_, -1});
         finished_ = false;
+        path_found_ = false;
         final_path_.clear();
     }
 
@@ -262,4 +270,5 @@ private:
     Point goal_ = {10.0, 10.0};
     mt19937 rng_;
     rclcpp::Clock::SharedPtr clock_;
+    bool path_found_ = false;
 };

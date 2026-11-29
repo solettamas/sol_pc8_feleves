@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <queue>
@@ -10,7 +11,6 @@
 #include "visualization_msgs/msg/marker_array.hpp"
 
 using namespace std;
-
 
 struct GridCell
 {
@@ -160,21 +160,21 @@ public:
         visualization_msgs::msg::MarkerArray markers;
 
         {
-            visualization_msgs::msg::Marker m;
-            m.header.frame_id = "map";
-            m.header.stamp = clock_->now();
-            m.ns = "astar_search";
-            m.id = 0;
-            m.type = visualization_msgs::msg::Marker::CUBE_LIST;
-            m.action = visualization_msgs::msg::Marker::ADD;
-            m.scale.x = resolution_;
-            m.scale.y = resolution_;
-            m.scale.z = 0.02;
-            m.color.r = 0.56f;
-            m.color.g = 0.93f;
-            m.color.b = 0.56f;
-            m.color.a = 0.6f;
-            m.pose.orientation.w = 1.0;
+            visualization_msgs::msg::Marker marker;
+            marker.header.frame_id = "map";
+            marker.header.stamp = clock_->now();
+            marker.ns = "astar_search";
+            marker.id = 0;
+            marker.type = visualization_msgs::msg::Marker::CUBE_LIST;
+            marker.action = visualization_msgs::msg::Marker::ADD;
+            marker.scale.x = resolution_;
+            marker.scale.y = resolution_;
+            marker.scale.z = 0.02;
+            marker.color.r = 0.56f;
+            marker.color.g = 0.93f;
+            marker.color.b = 0.56f;
+            marker.color.a = 0.6f;
+            marker.pose.orientation.w = 1.0;
 
             for (int row = 0; row < map_height_; ++row)
             {
@@ -185,33 +185,33 @@ public:
                         continue;
                     }
 
-                    geometry_msgs::msg::Point pt;
-                    Point w = gridToWorld({row, col});
-                    pt.x = w.x;
-                    pt.y = w.y;
-                    pt.z = 0.01;
-                    m.points.push_back(pt);
+                    geometry_msgs::msg::Point point;
+                    Point world = gridToWorld({row, col});
+                    point.x = world.x;
+                    point.y = world.y;
+                    point.z = 0.01;
+                    marker.points.push_back(point);
                 }
             }
-            markers.markers.push_back(m);
+            markers.markers.push_back(marker);
         }
 
         {
-            visualization_msgs::msg::Marker m;
-            m.header.frame_id = "map";
-            m.header.stamp = clock_->now();
-            m.ns = "astar_search";
-            m.id = 1;
-            m.type = visualization_msgs::msg::Marker::CUBE_LIST;
-            m.action = visualization_msgs::msg::Marker::ADD;
-            m.scale.x = resolution_;
-            m.scale.y = resolution_;
-            m.scale.z = 0.02;
-            m.color.r = 0.0f;
-            m.color.g = 1.0f;
-            m.color.b = 1.0f;
-            m.color.a = 0.7f;
-            m.pose.orientation.w = 1.0;
+            visualization_msgs::msg::Marker marker;
+            marker.header.frame_id = "map";
+            marker.header.stamp = clock_->now();
+            marker.ns = "astar_search";
+            marker.id = 1;
+            marker.type = visualization_msgs::msg::Marker::CUBE_LIST;
+            marker.action = visualization_msgs::msg::Marker::ADD;
+            marker.scale.x = resolution_;
+            marker.scale.y = resolution_;
+            marker.scale.z = 0.02;
+            marker.color.r = 0.0f;
+            marker.color.g = 1.0f;
+            marker.color.b = 1.0f;
+            marker.color.a = 0.7f;
+            marker.pose.orientation.w = 1.0;
 
             for (int row = 0; row < map_height_; ++row)
             {
@@ -222,51 +222,57 @@ public:
                         continue;
                     }
 
-                    geometry_msgs::msg::Point pt;
-                    Point w = gridToWorld({row, col});
-                    pt.x = w.x;
-                    pt.y = w.y;
-                    pt.z = 0.01;
-                    m.points.push_back(pt);
+                    geometry_msgs::msg::Point point;
+                    Point world = gridToWorld({row, col});
+                    point.x = world.x;
+                    point.y = world.y;
+                    point.z = 0.01;
+                    marker.points.push_back(point);
                 }
             }
-            markers.markers.push_back(m);
+            markers.markers.push_back(marker);
         }
 
         if (!final_path_.empty())
         {
-            visualization_msgs::msg::Marker m;
-            m.header.frame_id = "map";
-            m.header.stamp = clock_->now();
-            m.ns = "astar_path";
-            m.id = 0;
-            m.type = visualization_msgs::msg::Marker::LINE_STRIP;
-            m.action = visualization_msgs::msg::Marker::ADD;
-            m.scale.x = 0.08; // Vonalvastagság.
-            m.color.r = 1.0f;
-            m.color.g = 1.0f;
-            m.color.b = 0.0f;
-            m.color.a = 1.0f;
-            m.pose.orientation.w = 1.0;
+            visualization_msgs::msg::Marker marker;
+            marker.header.frame_id = "map";
+            marker.header.stamp = clock_->now();
+            marker.ns = "astar_path";
+            marker.id = 0;
+            marker.type = visualization_msgs::msg::Marker::LINE_STRIP;
+            marker.action = visualization_msgs::msg::Marker::ADD;
+            marker.scale.x = 0.08; // Vonalvastagság.
+            marker.color.r = 1.0f;
+            marker.color.g = 1.0f;
+            marker.color.b = 0.0f;
+            marker.color.a = 1.0f;
+            marker.pose.orientation.w = 1.0;
 
-            for (const auto wp : final_path_)
+            for (const auto &waypoint : final_path_)
             {
-                geometry_msgs::msg::Point pt;
-                pt.x = wp.x;
-                pt.y = wp.y;
-                pt.z = 0.05;
-                m.points.push_back(pt);
+                geometry_msgs::msg::Point point;
+                point.x = waypoint.x;
+                point.y = waypoint.y;
+                point.z = 0.05;
+                marker.points.push_back(point);
             }
-            markers.markers.push_back(m);
+            markers.markers.push_back(marker);
         }
 
         return markers;
     }
 
+    bool isPathFound() const
+    {
+        return path_found_;
+    }
+
 private:
     size_t cellIndex(const GridCell &cell) const
     {
-        return static_cast<size_t>(cell.row) * static_cast<size_t>(map_width_) + static_cast<size_t>(cell.col);
+        return static_cast<size_t>(cell.row) * static_cast<size_t>(map_width_) +
+               static_cast<size_t>(cell.col);
     }
 
     GridCell worldToGrid(Point p) const
@@ -281,11 +287,6 @@ private:
         double x = min_x_ + (c.col + 0.5) * resolution_;
         double y = min_y_ + (c.row + 0.5) * resolution_;
         return {x, y};
-    }
-
-    bool isPathFound() const
-    {
-        return path_found_;
     }
 
     bool inBounds(const GridCell c) const
@@ -338,7 +339,7 @@ private:
 
     int nodes_expanded_ = 0;
     bool path_found_ = false;
-    priority_queue<OpenEntry, vector<OpenEntry>, greater<OpenEntry> > open_pq_;
+    priority_queue<OpenEntry, vector<OpenEntry>, greater<OpenEntry>> open_pq_;
     vector<bool> open_set_;
     vector<bool> closed_set_;
     vector<GridCell> came_from_;
