@@ -192,8 +192,22 @@ public:
         final_path_.clear();
     }
 
-private:
-    Point randomPoint()
+    double getPathLength()
+    {
+
+        double length = 0.0;
+        for (size_t i = 1; i < final_path_.size(); i++)
+        {
+            double dx = final_path_[i].x - final_path_[i - 1].x;
+            double dy = final_path_[i].y - final_path_[i - 1].y;
+            length += hypot(dx, dy);
+        }
+        return length;
+    }
+
+
+    private : Point
+              randomPoint()
     {
         bernoulli_distribution choose_goal(goal_bias_);
         if (choose_goal(rng_))

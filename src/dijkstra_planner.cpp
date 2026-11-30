@@ -261,6 +261,19 @@ public:
         return markers;
     }
 
+    double getPathLength() const
+    {
+
+        double length = 0.0;
+        for (size_t i = 1; i < final_path_.size(); ++i)
+        {
+            const Point &p1 = final_path_[i - 1];
+            const Point &p2 = final_path_[i];
+            length += hypot(p2.x - p1.x, p2.y - p1.y);
+        }
+        return length;
+    }
+
 private:
     size_t cellIndex(const DijkstraCell &cell) const
     {

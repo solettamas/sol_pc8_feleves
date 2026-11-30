@@ -268,6 +268,18 @@ public:
         return path_found_;
     }
 
+    double getPathLength() const
+    {
+        double length = 0.0;
+        for (size_t i = 1; i < final_path_.size(); ++i)
+        {
+            double dx = final_path_[i].x - final_path_[i - 1].x;
+            double dy = final_path_[i].y - final_path_[i - 1].y;
+            length += sqrt(dx * dx + dy * dy);
+        }
+        return length;
+    }
+
 private:
     size_t cellIndex(const GridCell &cell) const
     {
