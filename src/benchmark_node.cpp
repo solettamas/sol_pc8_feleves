@@ -60,6 +60,9 @@ private:
     astar_finished_ = false;
     dijkstra_initialized_ = false;
     dijkstra_finished_ = false;
+    rrt_compute_time_ = std::chrono::duration<double, std::milli>::zero();
+    astar_compute_time_ = std::chrono::duration<double, std::milli>::zero();
+    dijkstra_compute_time_ = std::chrono::duration<double, std::milli>::zero();
     current_phase_ = PlannerPhase::RRT;
     RCLCPP_INFO(this->get_logger(), "Map received!");
   }
@@ -75,6 +78,9 @@ private:
     astar_finished_ = false;
     dijkstra_initialized_ = false;
     dijkstra_finished_ = false;
+    rrt_compute_time_ = std::chrono::duration<double, std::milli>::zero();
+    astar_compute_time_ = std::chrono::duration<double, std::milli>::zero();
+    dijkstra_compute_time_ = std::chrono::duration<double, std::milli>::zero();
     current_phase_ = PlannerPhase::RRT;
 
     RCLCPP_INFO(this->get_logger(), "Goal set to (%.2f, %.2f).", goal_x_, goal_y_);
@@ -99,12 +105,15 @@ private:
         planner_initialized_ = true;
       }
 
+      const auto step_start = std::chrono::steady_clock::now();
       rrt_finished_ = !rrt_.planStep();
+      rrt_compute_time_ += std::chrono::steady_clock::now() - step_start;
       marker_pub_->publish(rrt_.getVisualizationMarkers());
 
       if (rrt_finished_)
       {
         RCLCPP_INFO(this->get_logger(), "RRT finished (%s). ", rrt_.isPathFound() ? "path found" : "no path found");
+        RCLCPP_INFO(this->get_logger(), "RRT compute time: %.3f ms.", rrt_compute_time_.count());
         RCLCPP_INFO(this->get_logger(), "RRT Path length : %f.", rrt_.getPathLength());
         RCLCPP_INFO(this->get_logger(), "Starting A*.");
         current_phase_ = PlannerPhase::ASTAR;
@@ -125,7 +134,9 @@ private:
 
       if (!astar_finished_)
       {
+        const auto step_start = std::chrono::steady_clock::now();
         bool still_searching = astar_.planStep();
+        astar_compute_time_ += std::chrono::steady_clock::now() - step_start;
         marker_pub_->publish(astar_.getVisualizationMarkers());
 
         if (!still_searching)
@@ -134,7 +145,8 @@ private:
           dijkstra_initialized_ = false;
           dijkstra_finished_ = false;
           current_phase_ = PlannerPhase::DIJKSTRA;
-          RCLCPP_INFO(this->get_logger(), "A* finished (%s). Starting Dijkstra.", astar_.isPathFound() ? "path found" : "no path found");
+          RCLCPP_INFO(this->get_logger(), "A* finished (%s).", astar_.isPathFound() ? "path found" : "no path found");
+          RCLCPP_INFO(this->get_logger(), "A* compute time: %.3f ms.", astar_compute_time_.count());
           RCLCPP_INFO(this->get_logger(), "A* path length: %f.", astar_.getPathLength());
           RCLCPP_INFO(this->get_logger(), "Starting Dijkstra.");
         }
@@ -157,7 +169,9 @@ private:
         bool still_searching = true;
         for (int step = 0; step < steps_per_tick && still_searching; ++step)
         {
+          const auto step_start = std::chrono::steady_clock::now();
           still_searching = dijkstra_.planStep();
+          dijkstra_compute_time_ += std::chrono::steady_clock::now() - step_start;
         }
 
         marker_pub_->publish(dijkstra_.getVisualizationMarkers());
@@ -167,6 +181,7 @@ private:
           dijkstra_finished_ = true;
           current_phase_ = PlannerPhase::COMPLETE;
           RCLCPP_INFO(this->get_logger(), "Dijkstra finished (%s).", dijkstra_.isPathFound() ? "path found" : "no path found");
+          RCLCPP_INFO(this->get_logger(), "Dijkstra compute time: %.3f ms.", dijkstra_compute_time_.count());
           RCLCPP_INFO(this->get_logger(), "Dijkstra path length: %f.", dijkstra_.getPathLength());
         }
       }
@@ -184,6 +199,9 @@ private:
   bool astar_finished_ = false;
   bool dijkstra_initialized_ = false;
   bool dijkstra_finished_ = false;
+  std::chrono::duration<double, std::milli> rrt_compute_time_{0};
+  std::chrono::duration<double, std::milli> astar_compute_time_{0};
+  std::chrono::duration<double, std::milli> dijkstra_compute_time_{0};
 
   enum class PlannerPhase
   {
