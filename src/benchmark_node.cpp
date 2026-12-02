@@ -51,8 +51,18 @@ public:
   }
 
 private:
+  void clearMarkers()
+  {
+    visualization_msgs::msg::MarkerArray markers;
+    visualization_msgs::msg::Marker marker;
+    marker.action = visualization_msgs::msg::Marker::DELETEALL;
+    markers.markers.push_back(marker);
+    marker_pub_->publish(markers);
+  }
+
   void mapCallback(const nav_msgs::msg::OccupancyGrid::SharedPtr msg)
   {
+    clearMarkers();
     map_ = msg;
     planner_initialized_ = false;
     rrt_finished_ = false;
@@ -69,6 +79,7 @@ private:
 
   void goalCallback(const geometry_msgs::msg::PoseStamped::SharedPtr msg)
   {
+    clearMarkers();
     goal_x_ = msg->pose.position.x;
     goal_y_ = msg->pose.position.y;
     has_goal_ = true;
