@@ -29,16 +29,39 @@ public:
         message_.info.origin.orientation.w = 1.0;
         message_.data.assign(width_ * height_, 0);
 
-        // Példa akadályok
+        // A térkép határai
         drawObstacle(0, height_ - 1, width_ - 1, height_ - 1); // Felső sor
         drawObstacle(0, 0, width_ - 1, 0);                     // Alsó sor
         drawObstacle(0, 0, 0, height_ - 1);                    // Bal oldal
         drawObstacle(width_ - 1, 0, width_ - 1, height_ - 1);  // Jobb oldal
 
-        drawObstacle(20, 20, 80, 25);
-        drawObstacle(15, 40, 65, 50);
-        drawObstacle(75, 35, 85, 90);
-        drawObstacle(10, 60, 50, 90);
+        // Példa akadályok
+        drawObstacle(width_ * 15 / 100, height_ * 24 / 100,
+                     width_ * 38 / 100, height_ * 30 / 100);
+        drawObstacle(width_ * 60 / 100, height_ * 8 / 100,
+                     width_ * 63 / 100, height_ * 33 / 100);
+        drawObstacle(width_ * 36 / 100, height_ * 42 / 100,
+                     width_ * 56 / 100, height_ * 48 / 100);
+        drawObstacle(width_ * 14 / 100, height_ * 58 / 100,
+                     width_ * 19 / 100, height_ * 82 / 100);
+        drawObstacle(width_ * 68 / 100, height_ * 72 / 100,
+                     width_ * 88 / 100, height_ * 77 / 100);
+        drawObstacle(width_ * 42 / 100, height_ * 15 / 100,
+                     width_ * 47 / 100, height_ * 23 / 100);
+        drawObstacle(width_ * 78 / 100, height_ * 38 / 100,
+                     width_ * 83 / 100, height_ * 48 / 100);
+        drawObstacle(width_ * 32 / 100, height_ * 78 / 100,
+                     width_ * 38 / 100, height_ * 86 / 100);
+        drawObstacle(width_ * 58 / 100, height_ * 52 / 100,
+                     width_ * 63 / 100, height_ * 60 / 100);
+        drawObstacle(width_ * 55 / 100, height_ * 84 / 100,
+                     width_ * 62 / 100, height_ * 90 / 100);
+        drawObstacle(width_ * 85 / 100, height_ * 60 / 100,
+                     width_ * 90 / 100, height_ * 68 / 100);
+        drawObstacle(width_ * 25 / 100, height_ * 45 / 100,
+                     width_ * 31 / 100, height_ * 52 / 100);
+        drawObstacle(width_ * 65 / 100, height_ * 30 / 100,
+                     width_ * 71 / 100, height_ * 37 / 100);
 
         // QoS beállítások
         rclcpp::QoS qos(1);
