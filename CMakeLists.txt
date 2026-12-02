@@ -40,6 +40,9 @@ target_link_libraries(display_map "${cpp_typesupport_target}")
 install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME})
 
+install(DIRECTORY rviz
+  DESTINATION share/${PROJECT_NAME})
+
 install(TARGETS
 display_map
 benchmark_node
