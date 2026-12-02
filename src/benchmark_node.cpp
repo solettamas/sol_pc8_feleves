@@ -114,7 +114,7 @@ private:
       {
         RCLCPP_INFO(this->get_logger(), "RRT finished (%s). ", rrt_.isPathFound() ? "path found" : "no path found");
         RCLCPP_INFO(this->get_logger(), "RRT compute time: %.3f ms.", rrt_compute_time_.count());
-        RCLCPP_INFO(this->get_logger(), "RRT Path length : %f.", rrt_.getPathLength());
+        RCLCPP_INFO(this->get_logger(), "RRT Path length : %f.\n", rrt_.getPathLength());
         RCLCPP_INFO(this->get_logger(), "Starting A*.");
         current_phase_ = PlannerPhase::ASTAR;
         astar_initialized_ = false;
@@ -147,7 +147,7 @@ private:
           current_phase_ = PlannerPhase::DIJKSTRA;
           RCLCPP_INFO(this->get_logger(), "A* finished (%s).", astar_.isPathFound() ? "path found" : "no path found");
           RCLCPP_INFO(this->get_logger(), "A* compute time: %.3f ms.", astar_compute_time_.count());
-          RCLCPP_INFO(this->get_logger(), "A* path length: %f.", astar_.getPathLength());
+          RCLCPP_INFO(this->get_logger(), "A* path length: %f.\n", astar_.getPathLength());
           RCLCPP_INFO(this->get_logger(), "Starting Dijkstra.");
         }
       }
@@ -182,7 +182,7 @@ private:
           current_phase_ = PlannerPhase::COMPLETE;
           RCLCPP_INFO(this->get_logger(), "Dijkstra finished (%s).", dijkstra_.isPathFound() ? "path found" : "no path found");
           RCLCPP_INFO(this->get_logger(), "Dijkstra compute time: %.3f ms.", dijkstra_compute_time_.count());
-          RCLCPP_INFO(this->get_logger(), "Dijkstra path length: %f.", dijkstra_.getPathLength());
+          RCLCPP_INFO(this->get_logger(), "Dijkstra path length: %f.\n", dijkstra_.getPathLength());
         }
       }
     }
