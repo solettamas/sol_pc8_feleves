@@ -7,6 +7,13 @@ ROS 2 C++ package.  [![Static Badge](https://img.shields.io/badge/ROS_2-Humble-3
 
 <p align="center"><img src="img/demo.gif" width="60%" /></p>
 
+## Code documentation
+
+See the [project wiki](wiki/README.md) for the architecture, planner APIs and
+algorithms, ROS topics, parameters, and build/run instructions.
+
+The project documentation was created with the assistance of AI.
+
 ## Packages and build
 
 It is assumed that the workspace is `~/ros2_ws/`.
