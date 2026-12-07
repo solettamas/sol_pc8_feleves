@@ -28,8 +28,16 @@ set(ament_dependencies
 add_executable(display_map src/display_map.cpp)
 ament_target_dependencies(display_map ${ament_dependencies})
 
-add_executable(benchmark_node src/benchmark_node.cpp)
+add_executable(benchmark_node
+  src/benchmark_node.cpp
+  src/rrt_planner.cpp
+  src/astar_planner.cpp
+  src/dijkstra_planner.cpp
+)
 ament_target_dependencies(benchmark_node ${ament_dependencies})
+target_include_directories(benchmark_node PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
 
 
 target_link_libraries(display_map "${cpp_typesupport_target}")
@@ -43,9 +51,15 @@ install(DIRECTORY launch
 install(DIRECTORY rviz
   DESTINATION share/${PROJECT_NAME})
 
+install(DIRECTORY include/
+  DESTINATION include)
+
 install(TARGETS
 display_map
 benchmark_node
 DESTINATION lib/${PROJECT_NAME})
+
+ament_export_include_directories(include)
+ament_export_dependencies(rclcpp nav_msgs visualization_msgs)
 
 ament_package()

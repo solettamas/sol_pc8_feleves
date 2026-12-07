@@ -5,16 +5,10 @@
 #include "geometry_msgs/msg/pose_stamped.hpp"
 #include "visualization_msgs/msg/marker_array.hpp"
 
-
-struct Point
-{
-    double x;
-    double y;
-};
-
-#include "rrt_planner.cpp"
-#include "astar_planner.cpp"
-#include "dijkstra_planner.cpp"
+#include "sol_pc8_feleves/point.hpp"
+#include "sol_pc8_feleves/rrt_planner.hpp"
+#include "sol_pc8_feleves/astar_planner.hpp"
+#include "sol_pc8_feleves/dijkstra_planner.hpp"
 
 class BenchmarkNode : public rclcpp::Node
 {
