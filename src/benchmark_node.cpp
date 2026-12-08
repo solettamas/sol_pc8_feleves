@@ -1,4 +1,5 @@
 #include <chrono>
+#include <cmath>
 #include <memory>
 #include "rclcpp/rclcpp.hpp"
 #include "nav_msgs/msg/occupancy_grid.hpp"
@@ -45,6 +46,30 @@ public:
   }
 
 private:
+  bool isGoalFree() const
+  {
+    const auto &info = map_->info;
+    if (!std::isfinite(goal_x_) || !std::isfinite(goal_y_) ||
+        !std::isfinite(info.origin.position.x) ||
+        !std::isfinite(info.origin.position.y) ||
+        !std::isfinite(info.resolution) || info.resolution <= 0.0)
+    {
+      return false;
+    }
+
+    const double col = std::floor((goal_x_ - info.origin.position.x) / info.resolution);
+    const double row = std::floor((goal_y_ - info.origin.position.y) / info.resolution);
+    if (col < 0.0 || row < 0.0 ||
+        col >= info.width || row >= info.height)
+    {
+      return false;
+    }
+
+    const size_t index = static_cast<size_t>(row) * info.width +
+                         static_cast<size_t>(col);
+    return index < map_->data.size() && map_->data[index] == 0;
+  }
+
   void clearMarkers()
   {
     visualization_msgs::msg::MarkerArray markers;
@@ -105,6 +130,17 @@ private:
     {
       if (!planner_initialized_)
       {
+        if (!isGoalFree())
+        {
+          RCLCPP_WARN(
+            this->get_logger(),
+            "Goal (%.2f, %.2f) is outside the map or in an occupied/unknown cell; "
+            "skipping planning.",
+            goal_x_, goal_y_);
+          current_phase_ = PlannerPhase::COMPLETE;
+          return;
+        }
+
         rrt_.setMap(map_);
         rrt_.initialize({start_x_, start_y_}, {goal_x_, goal_y_});
         planner_initialized_ = true;
